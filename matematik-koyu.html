@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matematik Köyü">
 <title>Matematik Köyü: Kemal ile Deniz</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -116,6 +119,9 @@ button{font-family:inherit;border:0;cursor:pointer}
 #start h1,#start p{display:none}
 #start .sub2{background:#1b2338e6;border:4px solid #e8b13a;border-radius:16px;padding:4px 18px;font-size:22px;font-weight:800}
 @media (max-width:900px){#logo{display:none}#tl .panel{font-size:12px}}
+#rot{position:fixed;inset:0;z-index:45;background:#1b2a4aee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#rot div{font-size:64px;animation:pulse 1.2s infinite}#rot p{font-size:26px;font-weight:800;margin:0}#rot .bb{font-size:22px;padding:8px 28px}
+#start .fsb{font-size:20px;padding:6px 22px}
 </style>
 </head>
 <body>
@@ -127,7 +133,7 @@ button{font-family:inherit;border:0;cursor:pointer}
   <div class="panel"><div class="ph">📜 <span id="qmain"></span></div><div class="qsub" id="qsub"></div><div class="ph ph2">⭐ Günlük Görevler</div><div id="daily"></div></div>
  </div>
  <div id="logo"><div class="l0">⛏️<span>💎</span>⛏️</div><div class="l1">MindMath</div><div class="l2">Sayı Madeni</div></div>
- <div id="tr"><div class="row"><div class="pill"><span class="ico">💎</span><span id="dia">0</span></div><div class="pill"><span class="ico">🪙</span><span id="gold">0</span></div><button class="round" id="btn-set">⚙️</button></div>
+ <div id="tr"><div class="row"><div class="pill"><span class="ico">💎</span><span id="dia">0</span></div><div class="pill"><span class="ico">🪙</span><span id="gold">0</span></div><button class="round" id="btn-fs">⛶</button><button class="round" id="btn-set">⚙️</button></div>
   <div class="mapw"><canvas id="mm" width="300" height="300"></canvas><b class="n">N</b></div><button class="pill hintb" id="btn-hint">💡 İpucu</button></div>
 </div>
 <div id="joy"><i class="ar au">▲</i><i class="ar ad">▼</i><i class="ar al">◀</i><i class="ar ar2">▶</i><b></b></div>
@@ -140,12 +146,14 @@ button{font-family:inherit;border:0;cursor:pointer}
 <div id="dlg"><canvas id="face" width="16" height="16"></canvas><div style="flex:1"><div class="nm" id="dname"></div><div class="tx" id="dtext"></div></div><div class="nx">dokun ▶</div></div>
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
+<div id="rot"><div>📱➜🔄</div><p>En güzeli tableti <b>yan çevirmek!</b></p><button class="bb g" onclick="this.parentNode.style.display='none';ROTOK=1">Böyle devam et</button></div>
 <div id="fade"></div>
 <div id="start">
   <h1>Matematik Köyü<br><span>Kemal ile Deniz</span></h1>
   <div class="row"><canvas id="pv1" width="40" height="64"></canvas><canvas id="pv2" width="40" height="64"></canvas></div>
   <p>x</p><div class="sub2">Kemal ile Deniz · Karışık Sayılar Fırtınası köyü dağıttı!</div>
   <button class="bb g" id="btn-start">▶ BAŞLA</button>
+  <button class="bb b fsb" id="btn-fs2">⛶ Tam ekran</button>
   <button class="bb r" id="btn-reset" style="font-size:16px;padding:4px 16px;display:none">Baştan başla</button>
 </div>
 
@@ -539,7 +547,7 @@ let lastZone=null;
 function zoneCheck(p){const z=ZONES_R.find(([n,a,b,c,d])=>p.pos.x>=a&&p.pos.x<=c&&p.pos.z>=b&&p.pos.z<=d);const nm=z?z[0]:null;if(nm&&nm!==lastZone){toast('📍 '+nm,1500);const D=daily();if(!D.seen)D.seen={};if(!D.seen[nm]){D.seen[nm]=1;if(Object.keys(D.seen).length>=2)dailyAdd('region');}}lastZone=nm;}
 /* ===== sahne kurulumu ===== */
 function setup(){
- renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+ renderer=makeRenderer();renderer.setPixelRatio(Math.min(devicePixelRatio,_isIOS?1.25:1.5));
  scene=new THREE.Scene();scene.background=new THREE.Color('#8fd0ff');scene.fog=new THREE.Fog('#8fd0ff',38,75);
  camera=new THREE.PerspectiveCamera(60,1,.1,200);
  hemi=new THREE.HemisphereLight('#ffffff','#556644',.75);scene.add(hemi);
@@ -796,15 +804,15 @@ const FIRE=[];
 
 /* ===== kontroller ===== */
 let joyId=null,joyC={x:0,y:0},lookId=null,lookP={x:0,y:0};
-const C=$('c');
+let C=$('c');
 function joyCenter(){const r=$('joy').getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}
 function onDown(e){for(const t of e.changedTouches||[e]){const id=t.identifier??'m';if(t.clientX<innerWidth*.45&&t.clientY>innerHeight*.3&&joyId===null){joyId=id;joyC=joyCenter();onMove({changedTouches:[t]});}
  else if(lookId===null){lookId=id;lookP={x:t.clientX,y:t.clientY};}}}
 function onMove(e){for(const t of e.changedTouches||[e]){const id=t.identifier??'m';if(id===joyId){let dx=t.clientX-joyC.x,dy=t.clientY-joyC.y;const L=Math.hypot(dx,dy),m=60;if(L>m){dx*=m/L;dy*=m/L;}input.x=dx/m;input.z=dy/m;$('joy').querySelector('b').style.transform=`translate(${dx}px,${dy}px)`;}
  if(id===lookId){cam.yaw-=(t.clientX-lookP.x)*.008;cam.pitch=Math.max(.1,Math.min(1.2,cam.pitch+(t.clientY-lookP.y)*.005));lookP={x:t.clientX,y:t.clientY};}}}
 function onUp(e){for(const t of e.changedTouches||[e]){const id=t.identifier??'m';if(id===joyId){joyId=null;input.x=input.z=0;$('joy').querySelector('b').style.transform='';}if(id===lookId)lookId=null;}}
-C.addEventListener('touchstart',e=>{e.preventDefault();onDown(e)},{passive:false});C.addEventListener('touchmove',e=>{e.preventDefault();onMove(e)},{passive:false});C.addEventListener('touchend',onUp);C.addEventListener('touchcancel',onUp);
-C.addEventListener('mousedown',e=>{lookId='m';lookP={x:e.clientX,y:e.clientY};});addEventListener('mousemove',e=>{if(lookId==='m')onMove({clientX:e.clientX,clientY:e.clientY,identifier:'m'});});addEventListener('mouseup',()=>{if(lookId==='m')lookId=null;});
+function bindCanvas(c){C=c;C.addEventListener('touchstart',e=>{e.preventDefault();onDown(e)},{passive:false});C.addEventListener('touchmove',e=>{e.preventDefault();onMove(e)},{passive:false});C.addEventListener('touchend',onUp);C.addEventListener('touchcancel',onUp);
+C.addEventListener('mousedown',e=>{lookId='m';lookP={x:e.clientX,y:e.clientY};});}addEventListener('mousemove',e=>{if(lookId==='m')onMove({clientX:e.clientX,clientY:e.clientY,identifier:'m'});});addEventListener('mouseup',()=>{if(lookId==='m')lookId=null;});
 const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){input.jump=true;}if(e.code==='KeyE'||e.code==='Enter'){if(inDlg)nextLine();else if(NEAR)doAct();}if(e.code==='KeyQ')swap();});addEventListener('keyup',e=>keys[e.code]=0);
 $('btn-jump').addEventListener('touchstart',e=>{e.preventDefault();input.jump=true;},{passive:false});$('btn-jump').onclick=()=>input.jump=true;
 $('btn-act').onclick=()=>doAct();$('btn-swap').onclick=()=>swap();$('prof').onclick=()=>swap();$('btn-run').onclick=()=>{RUN=!RUN;$('btn-run').classList.toggle('on',RUN);FX.click();};
@@ -903,9 +911,27 @@ function preview(id,cvs){const x=cvs.getContext('2d'),o=LOOK[id];x.imageSmoothin
 preview('kemal',$('pv1'));preview('deniz',$('pv2'));
 if(S.step>0){$('btn-start').textContent='▶ DEVAM ET';$('btn-reset').style.display='block';}
 $('btn-reset').onclick=()=>{if(confirm('Bütün ilerleme silinsin mi?')){localStorage.removeItem(KEY);location.reload();}};
+let ROTOK=0;
+function canFS(){const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen);}
+function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function toggleFS(){const d=document.documentElement;try{if(isFS()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ if(navigator.standalone){toast('Zaten tam ekrandasın!');return;}
+ if(canFS()){const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(()=>fsHelp());}else fsHelp();}catch(e){fsHelp();}}
+function fsHelp(){$('mbox').innerHTML=`<div class="qcard" style="font-size:20px;text-align:left;line-height:1.4">⛶ <b>Tam ekran için</b><br>Safari'de <b>Paylaş</b> düğmesine (□↑) dokun → <b>Ana Ekrana Ekle</b> de.<br>Ana ekrandaki "Matematik Köyü" simgesinden açınca oyun tam ekran açılır.</div><button class="bb b" style="font-size:22px;padding:8px" onclick="$('modal').classList.remove('on')">Tamam</button>`;$('modal').classList.add('on');}
+function checkRot(){const portrait=innerHeight>innerWidth&&innerWidth<1100;$('rot').style.display=portrait&&!ROTOK&&$('start').style.display==='none'?'flex':'none';setTimeout(()=>{if(renderer)resize();},150);}
+addEventListener('resize',checkRot);addEventListener('orientationchange',checkRot);
+$('btn-fs').onclick=()=>{FX.click();toggleFS();};$('btn-fs2').onclick=()=>{toggleFS();};
 let started=false;
-$('btn-start').onclick=()=>{unlock();FX.coin();$('start').style.display='none';if(!started){started=true;go();}};
-function go(){try{setup();}catch(e){console.error(e);alert('Oyun açılamadı: '+e.message);return;}
+$('btn-start').onclick=()=>{unlock();FX.coin();$('start').style.display='none';if(!started){started=true;go();}checkRot();};
+function makeRenderer(){
+ const tries=[{antialias:false,powerPreference:'default'},{antialias:false,depth:true,stencil:false,alpha:false,powerPreference:'low-power'},{antialias:false,failIfMajorPerformanceCaveat:false}];
+ const types=['webgl2','webgl','experimental-webgl'];
+ for(const o of tries)for(const t of types){const old=$('c');const c=document.createElement('canvas');c.id='c';old.replaceWith(c);
+  try{const ctx=c.getContext(t,o);if(ctx){const r=new THREE.WebGLRenderer({canvas:c,context:ctx,antialias:false});bindCanvas(c);
+   c.addEventListener('webglcontextlost',e=>{e.preventDefault();toast('Grafik yeniden yükleniyor…',2000);},false);c.addEventListener('webglcontextrestored',()=>location.reload(),false);return r;}}catch(e){}}
+ throw new Error('WEBGL');}
+function noGL(){$('start').style.display='flex';$('start').innerHTML=`<div class="qcard" style="max-width:640px;text-align:left;font-size:19px;line-height:1.35">😟 Bu cihazda 3B grafik (WebGL) açılamadı.<br><br><b>iPad'de çözüm:</b><br>1) Safari'yi tamamen kapatıp yeniden aç, sayfayı tekrar dene.<br>2) Ayarlar → Gizlilik ve Güvenlik → <b>Kilit Modu</b> açıksa kapat (Kilit Modu 3B'yi engeller).<br>3) Ayarlar → Safari → Gelişmiş → Özellik Bayrakları → <b>WebGL</b> ile başlayanlar açık olsun.<br>4) Düşük Güç Modu açıksa kapat.</div><button class="bb g" style="font-size:24px;padding:8px 30px" onclick="location.reload()">🔄 Tekrar dene</button><a class="bb o" style="font-size:22px;padding:8px 30px;text-decoration:none" href="sayi-madeni.html">⛏️ Sayı Madeni'ne dön</a>`;}
+function go(){try{setup();}catch(e){console.error(e);if(String(e.message).includes('WEBGL')||/webgl|context/i.test(e.message)){noGL();return;}alert('Oyun açılamadı: '+e.message);return;}
  updHud();moveOwl();requestAnimationFrame(loop);
  if(S.step===0)setTimeout(()=>talk([['deniz','Ne fırtınaydı ama! Bütün köy dağılmış…'],['deniz','Muhtar Dede bana el sallıyor. Yanına gideyim.'],['deniz','Sol tarafa basıp kaydırarak yürürüm, sağ tarafı kaydırarak etrafa bakarım.']]),500);
  else toast('Tekrar hoş geldin! Görev: '+STEPS[S.step].t,3000);}
