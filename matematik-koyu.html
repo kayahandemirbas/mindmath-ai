@@ -449,7 +449,7 @@ const LOOK={
 
 /* ===== oyun durumu ===== */
 let P={},NPC={},ITEMS=[],clock=0;
-const cam={yaw:Math.PI,pitch:.3,dist:6.5};
+const cam={yaw:0,pitch:.3,dist:6.5};
 const input={x:0,z:0,jump:false};
 function unstick(){Object.values(P).forEach(p=>{let n=0;while((solidAt(p.pos.x,p.pos.y+.1,p.pos.z)||solidAt(p.pos.x,p.pos.y+1.2,p.pos.z))&&n++<12)p.pos.y+=1;});}
 
@@ -502,7 +502,7 @@ function decorate(){
  const cf=cv(128,128,x=>{x.fillStyle='#5a3517';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle='#fff8e6';x.beginPath();x.arc(64,64,54,0,7);x.fill();x.fillStyle='#3b2412';x.font='bold 16px sans-serif';x.textAlign='center';x.textBaseline='middle';for(let i=1;i<=12;i++){const a=i*Math.PI/6-Math.PI/2;x.fillText(i,64+42*Math.cos(a),64+42*Math.sin(a));}x.strokeStyle='#e8484d';x.lineWidth=6;x.beginPath();x.moveTo(64,64);x.lineTo(64+22*Math.cos(-Math.PI/2+ 7.5*Math.PI/6),64+22*Math.sin(-Math.PI/2+7.5*Math.PI/6));x.stroke();x.strokeStyle='#2c9bf0';x.lineWidth=4;x.beginPath();x.moveTo(64,64);x.lineTo(64,104);x.stroke();});
  CLOCK=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshLambertMaterial({map:tex(cf),transparent:true}));CLOCK.position.set(20.5,BASE+9.5,30.03);scene.add(CLOCK);
  // fenerler
- const lampPosts=[],lampTops=[];[[30,30],[30,36],[36,30],[36,36],[24,30],[42,30],[30,24],[30,42],[48,34],[18,30],[30,48],[30,16],[42,34],[24,34]].forEach(([x,z])=>{if(SOLID.get(k3(x,BASE,z)))return;lampPosts.push([x,BASE,z],[x,BASE+1,z]);SOLID.set(k3(x,BASE,z),'log');SOLID.set(k3(x,BASE+1,z),'log');lampTops.push([x,BASE+2,z]);});
+ const lampPosts=[],lampTops=[];[[30,30],[27,39],[36,30],[38,39],[24,30],[42,30],[30,24],[30,42],[48,34],[18,30],[30,48],[30,16],[42,34],[24,34]].forEach(([x,z])=>{if(SOLID.get(k3(x,BASE,z)))return;lampPosts.push([x,BASE,z],[x,BASE+1,z]);SOLID.set(k3(x,BASE,z),'log');SOLID.set(k3(x,BASE+1,z),'log');lampTops.push([x,BASE+2,z]);});
  addInst(lampPosts,MATS.log);const lm=new THREE.MeshLambertMaterial({color:'#ffd56b',emissive:0xffb020});const lmi=new THREE.InstancedMesh(new THREE.BoxGeometry(.6,.7,.6),lm,lampTops.length);const o=new THREE.Object3D();lampTops.forEach((p,i)=>{o.position.set(p[0]+.5,p[1]+.35,p[2]+.5);o.updateMatrix();lmi.setMatrixAt(i,o.matrix);});scene.add(lmi);
  // çit
  const fp=[];for(let x=49;x<=59;x++)[25,37].forEach(z=>fp.push([x,z]));for(let z=26;z<=36;z++)[49,59].forEach(x=>{if(!(x===49&&(z===30||z===31)))fp.push([x,z]);});
