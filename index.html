@@ -2210,7 +2210,7 @@ const AudioFX = {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (AC) this.ctx = new AC();
     }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume();
   },
   tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
     if (!State.settings.sound) return;
@@ -2248,18 +2248,64 @@ const AudioFX = {
   }
 };
 
-function speakTR(text) {
+/* Tablet ses kilidi: iPad/Android ilk dokunuşta ses motorlarını açar */
+let _trVoice = null, _speakTimer = null, _audioUnlocked = false;
+function _pickVoice() {
   if (!('speechSynthesis' in window)) return;
+  const vs = window.speechSynthesis.getVoices() || [];
+  _trVoice = vs.find(v => /^tr/i.test(v.lang || '')) || vs.find(v => /turk|türk/i.test(v.name || '')) || null;
+}
+if ('speechSynthesis' in window) {
+  _pickVoice();
+  window.speechSynthesis.onvoiceschanged = _pickVoice;
+}
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function unlockAudio() {
+  if (_audioUnlocked) return;
+  _audioUnlocked = true;
   try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'tr-TR';
-    u.rate = 0.92;
-    u.pitch = 1.05;
-    const voices = window.speechSynthesis.getVoices();
-    const trVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('tr'));
-    if (trVoice) u.voice = trVoice;
-    window.speechSynthesis.speak(u);
+    AudioFX.init();
+    const c = AudioFX.ctx;
+    if (c) {
+      const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+      s.buffer = b; s.connect(c.destination); s.start(0);
+    }
+  } catch (e) {}
+  try {
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0; u.lang = 'tr-TR';
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && AudioFX.ctx && AudioFX.ctx.state !== 'running') AudioFX.ctx.resume();
+});
+
+function speakTR(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  const ss = window.speechSynthesis;
+  try {
+    clearTimeout(_speakTimer);
+    if (ss.speaking || ss.pending) ss.cancel();
+    if (!_trVoice) _pickVoice();
+    const parts = String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      .match(/[^.!?]+[.!?]*/g) || [text];
+    _speakTimer = setTimeout(() => {
+      ss.resume();
+      parts.forEach(p => {
+        const u = new SpeechSynthesisUtterance(p.trim());
+        u.lang = 'tr-TR';
+        u.rate = 0.92;
+        u.pitch = 1.05;
+        u.volume = 1;
+        if (_trVoice) u.voice = _trVoice;
+        ss.speak(u);
+      });
+    }, 80);
   } catch (e) {}
 }
 
