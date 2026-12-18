@@ -2260,26 +2260,27 @@ if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = _pickVoice;
 }
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+const _isIOS = /iP(ad|hone|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function unlockAudio() {
-  if (_audioUnlocked) return;
-  _audioUnlocked = true;
   try {
     AudioFX.init();
     const c = AudioFX.ctx;
-    if (c) {
+    if (c && !_audioUnlocked) {
       const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
       s.buffer = b; s.connect(c.destination); s.start(0);
     }
   } catch (e) {}
   try {
-    if ('speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0; u.lang = 'tr-TR';
+    if (!_audioUnlocked && 'speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance('.');
+      u.volume = 0.01; u.rate = 2; u.lang = 'tr-TR';
+      if (_trVoice) u.voice = _trVoice;
       window.speechSynthesis.speak(u);
     }
   } catch (e) {}
+  if (AudioFX.ctx && AudioFX.ctx.state === 'running') _audioUnlocked = true;
 }
-['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
+['touchend', 'click', 'keydown'].forEach(ev =>
   document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && AudioFX.ctx && AudioFX.ctx.state !== 'running') AudioFX.ctx.resume();
@@ -2290,12 +2291,13 @@ function speakTR(text) {
   const ss = window.speechSynthesis;
   try {
     clearTimeout(_speakTimer);
-    if (ss.speaking || ss.pending) ss.cancel();
+    const busy = ss.speaking || ss.pending;
+    if (busy) ss.cancel();
     if (!_trVoice) _pickVoice();
     const parts = String(text).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
       .match(/[^.!?]+[.!?]*/g) || [text];
-    _speakTimer = setTimeout(() => {
-      ss.resume();
+    const go = () => {
+      if (ss.paused) ss.resume();
       parts.forEach(p => {
         const u = new SpeechSynthesisUtterance(p.trim());
         u.lang = 'tr-TR';
@@ -2305,7 +2307,8 @@ function speakTR(text) {
         if (_trVoice) u.voice = _trVoice;
         ss.speak(u);
       });
-    }, 80);
+    };
+    if (busy && !_isIOS) _speakTimer = setTimeout(go, 80); else go();
   } catch (e) {}
 }
 
