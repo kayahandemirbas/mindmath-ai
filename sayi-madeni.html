@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sayı Madeni">
 <meta name="theme-color" content="#1b2a4a">
 <title>MindMath: Sayı Madeni</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -107,6 +109,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   <div class="hero"></div>
   <button class="bb g bigplay" id="btn-play">▶ OYNA</button>
   <a class="bb o koybtn" href="matematik-koyu.html">🏡 3B Matematik Köyü<small>Kemal ile Deniz</small></a>
+  <button class="bb b" id="btn-fs2" style="margin-top:10px;font-size:20px;padding:6px 22px">⛶ Tam ekran</button>
   <div class="sub" id="start-sub">Soruları çöz, elmas topla, hazineyi bul!</div>
 </section>
 
@@ -116,6 +119,7 @@ button{font-family:inherit;cursor:pointer;border:0}
     <button class="ibtn" id="btn-home">🏠</button>
     <div class="wood" style="font-size:22px">Harita</div>
     <div class="dia"><i></i><span class="dcount">0</span></div>
+    <button class="ibtn" id="btn-fs">⛶</button>
     <button class="ibtn" id="btn-set">⚙️</button>
   </div>
   <div class="pieces" id="pieces"></div>
@@ -311,6 +315,10 @@ function confetti(){const cs=['#ffc83d','#43c246','#2c9bf0','#a052e0','#e8484d']
 function settings(){modal(`<h2>⚙️ Ayarlar</h2><div class="set">🔊 Ses efektleri <button class="bb ${S.sound?'g':'r'}" id="t1" style="font-size:20px;padding:4px 18px">${S.sound?'Açık':'Kapalı'}</button></div><div class="set">🗣️ Sesli okuma <button class="bb ${S.voice?'g':'r'}" id="t2" style="font-size:20px;padding:4px 18px">${S.voice?'Açık':'Kapalı'}</button></div><button class="bb b" onclick="closeM()">Kapat</button>`);
   $('t1').onclick=()=>{S.sound=!S.sound;save();settings()};$('t2').onclick=()=>{S.voice=!S.voice;save();settings();say('Sesli okuma açık');};}
 
+function toggleFS(){const d=document.documentElement;try{if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
+ if(navigator.standalone)return;const f=d.requestFullscreen||d.webkitRequestFullscreen;if(f){const p=f.call(d);if(p&&p.catch)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(fsHelp);}else fsHelp();}catch(e){fsHelp();}}
+function fsHelp(){modal(`<h2>⛶ Tam ekran</h2><p>Safari'de <b>Paylaş</b> (□↑) → <b>Ana Ekrana Ekle</b> de. Ana ekrandaki simgeden açınca oyun tam ekran açılır.</p><button class="bb b" onclick="closeM()">Tamam</button>`);}
+$('btn-fs').onclick=()=>{FX.click();toggleFS();};$('btn-fs2').onclick=()=>toggleFS();
 $('btn-play').onclick=()=>{unlock();FX.coin();renderMap();say(Object.keys(S.pieces).length?'Tekrar hoş geldin madenci! Hangi bölgeye gidelim?':'Hoş geldin madenci! Soruları çöz, elmas topla, hazineyi bul!');};
 $('btn-home').onclick=()=>{FX.click();show('s-start')};
 $('btn-set').onclick=()=>{FX.click();settings()};
